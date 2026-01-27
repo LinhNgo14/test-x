@@ -201,17 +201,20 @@ class GenerateUnitTestRequest(BaseModel):
     @classmethod
     def validate_task_options(cls, v):
         if v is not None:
-            # Validate test_framework
-            if "test_framework" not in v:
-                raise ValueError("test_framework is required in task_options")
-            if not v["test_framework"]:
-                raise ValueError("test_framework cannot be empty")
+            return v
 
-            # Validate source_id
-            if "source_id" not in v:
-                raise ValueError("source_id is required in task_options")
-            if not v["source_id"] or len(v["source_id"]) == 0:
-                raise ValueError("source_id cannot be empty")
+        # test_framework
+        test_framework = v.get("test_framework")
+        if not test_framework:
+            raise ValueError("test_framework is required and cannot be empty")
+
+        # source_id
+        if "source_id" not in v:
+            raise ValueError("source_id is required in task_options")
+
+        source_id = v.get("source_id")
+        if not isinstance(source_id, list) or len(source_id) == 0:
+            raise ValueError("source_id cannot be empty")
 
         return v
 
@@ -249,24 +252,22 @@ class GenerateUnitTestCodeRequest(BaseModel):
     @field_validator("task_options")
     @classmethod
     def validate_task_options(cls, v):
-        if v is not None:
-            # Validate test_framework
-            if "test_framework" not in v:
-                raise ValueError("test_framework is required in task_options")
-            if not v["test_framework"]:
-                raise ValueError("test_framework cannot be empty")
+        if v is None:
+            return v
 
-            # Validate utd_ids or source_id
-            utd_ids = v.get("utd_ids", [])
-            source_id = v.get("source_id", [])
+        # test_framework
+        if not v.get("test_framework"):
+            raise ValueError("test_framework is required and cannot be empty")
 
-            if not utd_ids and not source_id:
-                raise ValueError(
-                    "Either utd_ids or source_id is required in task_options"
-                )
-            if utd_ids and len(utd_ids) == 0:
-                raise ValueError("utd_ids cannot be empty")
-            if source_id and len(source_id) == 0:
+        has_utd_ids = "utd_ids" in v
+        has_source_id = "source_id" in v
+
+        if not has_utd_ids and not has_source_id:
+            raise ValueError("Either utd_ids or source_id is required in task_options")
+
+        if has_source_id:
+            source_id = v.get("source_id")
+            if not isinstance(source_id, list) or len(source_id) == 0:
                 raise ValueError("source_id cannot be empty")
 
         return v

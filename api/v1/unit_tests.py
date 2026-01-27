@@ -22,8 +22,9 @@ from app.schemas.base import BaseResponse, ConflictResponse
 from app.schemas.source_code import UnitTestSpecPushRequest, UnitTestCodePushRequest
 from app.services.project_service import project_service
 from app.services.git_services.git_service import github_files_exist
-from app.services.source_code_service import source_code_service
+from app.services.source_code_structure_service import source_code_structure_service
 from app.services.unit_test_service import unit_test_service
+from app.services.unit_test_structure_service import unit_test_structure_service
 from app.services.mqtt_service import mqtt_service
 from app.api.deps import get_current_user
 from app.utils.constants import DEFAULT_DIRECTORY_BD_PD, get_task_registration_topic
@@ -788,8 +789,10 @@ async def _validate_detail_design_files(
 
 async def _validate_source_code_data(project_id: str) -> None:
     """Validate that source code data exists for project"""
-    document_count = await source_code_service.get_active_document_count_by_project_id(
-        project_id
+    document_count = (
+        await source_code_structure_service.get_active_document_count_by_project_id(
+            project_id
+        )
     )
     if document_count == 0:
         raise_http_error(
@@ -800,8 +803,10 @@ async def _validate_source_code_data(project_id: str) -> None:
 
 async def _validate_unit_test_design_data(project_id: str) -> None:
     """Validate that unit test design documents exist for project"""
-    document_count = await unit_test_service.get_active_document_count_by_project_id(
-        project_id, collection_name=UNIT_TEST_DESIGN_COLLECTION
+    document_count = (
+        await unit_test_structure_service.get_active_document_count_by_project_id(
+            project_id, collection_name=UNIT_TEST_DESIGN_COLLECTION
+        )
     )
     if document_count == 0:
         raise_http_error(
@@ -842,7 +847,7 @@ async def _prepare_task_options_for_unit_test(
         return {}
     prepared_options = task_options.copy()
     if prepared_options.get("source_id"):
-        structures = await source_code_service.get_structure_by_source_ids(
+        structures = await source_code_structure_service.get_structure_by_source_ids(
             project_id, prepared_options["source_id"]
         )
         prepared_options["source_structure"] = structures
@@ -859,7 +864,7 @@ async def _prepare_task_options_for_unit_test_code(
 ) -> dict:
     """Prepare task options for unit test code generation"""
     if not task_options:
-        return {}
+        return None
     prepared_options = task_options.copy()
     utd_ids = prepared_options.get("utd_ids", [])
     if not utd_ids or len(utd_ids) == 0:
@@ -868,7 +873,7 @@ async def _prepare_task_options_for_unit_test_code(
             status.HTTP_400_BAD_REQUEST,
             error_key="NO_UTD_IDS_PROVIDED",
         )
-    source_structure = await unit_test_service.build_structure_from_utd_ids(
+    source_structure = await unit_test_structure_service.build_structure_from_utd_ids(
         project_id=project_id,
         utd_ids=utd_ids,
     )
@@ -891,7 +896,7 @@ def _publish_mqtt_message(
         process_history_id=process_history_id,
         generation_target=generation_target,
         revision_number=revision_number,
-        task_options=task_options,
+        task_options=task_options if task_options else None,
     )
     logger.info(
         f"[_publish_mqtt_message] TaskRegistrationMessage created - project_id={project_id}, task_options={message.task_options}"

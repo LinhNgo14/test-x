@@ -503,14 +503,16 @@ async def generate_basic_design(
 
         process_history_id = str(ObjectId())
 
+        task_options = None
+        if input_source == "requirement" and body.task_options:
+            task_options = body.task_options
+
         message = TaskRegistrationMessage(
             project_id=project_id,
             generation_target=generation_target,
             process_history_id=process_history_id,
+            task_options=task_options,
         )
-
-        if input_source == "requirement" and body.task_options:
-            message.task_options = body.task_options
 
         logger.info(
             f"[generate_basic_design] TaskRegistrationMessage created - project_id={project_id}, task_options={message.task_options}"
