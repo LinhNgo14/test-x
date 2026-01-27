@@ -844,7 +844,7 @@ async def _prepare_task_options_for_unit_test(
 ) -> dict:
     """Prepare task options for unit test generation"""
     if not task_options:
-        return {}
+        return None
     prepared_options = task_options.copy()
     if prepared_options.get("source_id"):
         structures = await source_code_structure_service.get_structure_by_source_ids(
